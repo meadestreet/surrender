@@ -1,10 +1,11 @@
 // The pilot that flies attract mode's demo (M3, piece 13; Edward, 2027-01-01: a "self-playing pilot" that aims,
 // dodges and uses missiles, drones and bombs in the real game). It flies in strokes, one after another without a
 // rest, to and fro across the enemy it is after, because a person is "constantly moving" (Edward, 2027-01-02).
-// Each step it scores the eight headings and staying still, and steers by the best. Missiles need no order: they
+// Each step it scores the eight headings and staying still, and turns toward the best, rounding the turn a little
+// (Edward, 2027-01-02). Missiles need no order: they
 // fire by themselves at what the radar locks, so aiming is what fires them. Plain functions, with no Phaser, page,
 // clock or chance: the same state and view always give the same order.
-import { eightWay, moveShip, type Direction } from "./steering";
+import { eightWay, flightSpeed, moveShip, type Direction } from "./steering";
 
 type Point = { x: number; y: number };
 
@@ -20,10 +21,14 @@ export type PilotView = {
   safe: boolean;
 };
 export type PilotState = {
+  /** The heading it has chosen, and how it is steering on the way round to it, which is never longer than 1. */
   heading: Direction;
+  steer: Direction;
   /** Which stroke it is on, and how long it has been on it. */
   stroke: number;
   onStroke: number;
+  /** The nearest it has been to the end of this stroke. */
+  nearest: number;
   /** Where the enemy it is after was last seen. */
   target?: Point;
   sinceFormation: number;
@@ -38,9 +43,22 @@ export const pilotRules = {
   /**
    * The strokes: to one side and then the other of the lowest enemy above the ship, by between `near` and `far`, and
    * up or down from `y` by as much as `rise`. With no enemy to be under they cross the middle, `idle` times as wide.
-   * A stroke is over within `arrived` of its end, or after `most` seconds when something is in the way.
+   * A stroke is over within `arrived` of its end, or once it has gone `past` after coming within `close` of it, or
+   * after `most` seconds when something is in the way.
    */
-  stroke: { weight: 2.5, near: 38, far: 76, y: 375, rise: 42, idle: 1.6, side: 14, arrived: 16, most: 1 },
+  stroke: {
+    weight: 2.5,
+    near: 38,
+    far: 76,
+    y: 375,
+    rise: 42,
+    idle: 1.6,
+    side: 14,
+    arrived: 16,
+    close: 48,
+    past: 3,
+    most: 1,
+  },
   /**
    * It stays with the enemy it is after, which is the one within `near` of where that was, until another is lower by
    * `lower`: two at much the same height must not pull it to and fro.
@@ -48,6 +66,8 @@ export const pilotRules = {
   target: { near: 30, lower: 24 },
   /** To the nearest chip below `from`, as a share of the way down the playfield's limits. */
   chip: { weight: 3, from: 1 / 3 },
+  /** Seconds to turn right round, through a stop. The ship itself turns at once, as a player's does. */
+  turnSeconds: 0.25,
   /** Against any heading but the last one, so the ship does not tremble. */
   steadiness: { weight: 1.5 },
   /** Against staying still, which is left for when every way out is worse. */
@@ -67,8 +87,10 @@ const headings: readonly Direction[] = [
 
 export const newPilot = (): PilotState => ({
   heading: still,
+  steer: still,
   stroke: 0,
   onStroke: 0,
+  nearest: Infinity,
   sinceFormation: 0,
   sinceBomb: pilotRules.bomb.rest,
 });
@@ -118,6 +140,14 @@ function strokeEnd(stroke: number, target: Point | undefined, { limits }: PilotV
   };
 }
 
+/** Whether the stroke is done, `left` from its end. */
+function strokeOver(state: PilotState, left: number) {
+  const { arrived, close, past, most } = pilotRules.stroke;
+  state.nearest = Math.min(state.nearest, left);
+  const gonePast = state.nearest <= close && left > state.nearest + past;
+  return left <= arrived || gonePast || state.onStroke >= most;
+}
+
 /** What the pilot goes after in this view: the enemy to get under and the chip to fetch. */
 function goalsIn({ ship, limits, enemies, chips }: PilotView, last: Point | undefined) {
   const above = enemies.filter(({ y }) => y < ship.y);
@@ -160,17 +190,43 @@ function bestHeading(state: PilotState, view: PilotView, end: Point, chip: Point
   return best;
 }
 
+/** `way`, along one axis, unless there is only `room` enough to the limit it leads to for the ship to slow down in. */
+function easedOff(way: number, steer: number, room: number, seconds: number) {
+  const toStop = (flightSpeed * steer ** 2 * pilotRules.turnSeconds) / 4 + flightSpeed * seconds;
+  return room <= toStop ? 0 : way;
+}
+
+/** `steer` after `seconds` of turning toward `heading`, easing off before a limit and never pushing against one. */
+function easedSteer(steer: Direction, heading: Direction, view: PilotView, seconds: number): Direction {
+  const { ship, limits } = view;
+  const length = Math.hypot(heading.x, heading.y) || 1;
+  const across = heading.x < 0 ? ship.x - limits.left : limits.right - ship.x;
+  const along = heading.y < 0 ? ship.y - limits.top : limits.bottom - ship.y;
+  const wanted = {
+    x: easedOff(heading.x / length, steer.x, across, seconds),
+    y: easedOff(heading.y / length, steer.y, along, seconds),
+  };
+  const away = distance(steer, wanted);
+  // From one way to the opposite is a change of 2.
+  const share = Math.min(1, (2 * seconds) / pilotRules.turnSeconds / (away || 1));
+  const x = steer.x + (wanted.x - steer.x) * share;
+  const y = steer.y + (wanted.y - steer.y) * share;
+  return { x: leaves({ x, y: 0 }, view) ? 0 : x, y: leaves({ x: 0, y }, view) ? 0 : y };
+}
+
 /** What the pilot does for the next `seconds`. Moves `state` on. */
 export function flyPilot(state: PilotState, view: PilotView, seconds: number): PilotOrder {
   const { target, chip } = goalsIn(view, state.target);
   state.target = target && { x: target.x, y: target.y };
   state.onStroke += seconds;
   let end = strokeEnd(state.stroke, target, view);
-  if (distance(view.ship, end) <= pilotRules.stroke.arrived || state.onStroke >= pilotRules.stroke.most) {
+  if (strokeOver(state, distance(view.ship, end))) {
     state.onStroke = 0;
+    state.nearest = Infinity;
     end = strokeEnd(++state.stroke, target, view);
   }
   state.heading = bestHeading(state, view, end, chip);
+  state.steer = easedSteer(state.steer, state.heading, view, seconds);
   state.sinceFormation += seconds;
   const formation = state.sinceFormation >= pilotRules.formationSeconds;
   if (formation) state.sinceFormation = 0;
@@ -179,5 +235,5 @@ export function flyPilot(state: PilotState, view: PilotView, seconds: number): P
   const close = view.shots.filter((shot) => distance(shot, view.ship) <= reach).length;
   const bomb = view.bombs > 0 && close >= shots && state.sinceBomb >= rest;
   if (bomb) state.sinceBomb = 0;
-  return { steer: state.heading, cannon: view.enemies.length > 0, formation, bomb };
+  return { steer: state.steer, cannon: view.enemies.length > 0, formation, bomb };
 }

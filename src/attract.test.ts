@@ -12,10 +12,11 @@ describe("attract mode", () => {
 
   // Edward, 2027-01-02: the lessons should not "come right after gameplay"; "separate it ... with going back to the
   // title screen".
+  // And the same day: "extend the play and teaching sections of the attract mode by 25%", from 45 s and 30 s.
   it("goes round: the title, the demo, the high scores, the title again, the lessons, and the title", () => {
     const demo = attractStart("demo");
-    expect(idle(demo, 44.9).phase).toBe("demo");
-    const score = idle(demo, 45);
+    expect(idle(demo, 56.2).phase).toBe("demo");
+    const score = idle(demo, 56.25);
     expect(score).toEqual(attractStart("score"));
     expect(idle(score, 7.9).phase).toBe("score");
     const titleAgain = idle(score, 8);
@@ -23,8 +24,8 @@ describe("attract mode", () => {
     expect(idle(titleAgain, 19.9).phase).toBe("titleAgain");
     const lessons = idle(titleAgain, 20);
     expect(lessons).toEqual(attractStart("lessons"));
-    expect(idle(lessons, 29.9).phase).toBe("lessons");
-    expect(idle(lessons, 30)).toEqual(attractStart("title"));
+    expect(idle(lessons, 37.4).phase).toBe("lessons");
+    expect(idle(lessons, 37.5)).toEqual(attractStart("title"));
   });
 
   it("goes back to the title, its wait begun again, at any press", () => {
@@ -34,6 +35,7 @@ describe("attract mode", () => {
 });
 
 describe("where the demo opens", () => {
+  // "Show a different section of the first level each time the play mode is shown. At least 3 sections total."
   it("takes its four districts in turn, and then the first again", () => {
     const shown = [0, 1, 2, 3].map(demoStop);
     expect(new Set(shown).size).toBe(4);

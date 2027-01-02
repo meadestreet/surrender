@@ -55,7 +55,7 @@ const earlierHighScore = "162100";
 
 /** Frames that are at least ten seconds, well past the fly-in, after which a flight that teaches shows its panel. */
 const pilotFrames = 600;
-/** The title's wait and the whole of attract mode's demo are 65 s of game time, and the lessons come 28 s later. */
+/** The title's wait and the whole of attract mode's demo are 76 s of game time, and the lessons come 28 s later. */
 const attractTimeoutMs = 240_000;
 
 /** The flights to open: `frameMeter` waits for the tune panel's frame readout; `invulnerable` saves that switch on. */

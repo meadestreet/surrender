@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { flyPilot, newPilot, pilotRules, type PilotView } from "./attract-pilot";
-import { moveShip, type Direction } from "./steering";
+import { flightSpeed, moveShip, type Direction } from "./steering";
 
 const step = 1 / 60;
 const limits = { left: 26, right: 334, top: 28, bottom: 454 };
@@ -10,7 +10,11 @@ const view = (seen: Partial<PilotView>): PilotView => ({ ...empty, ...seen });
 const enemyAt = (x: number, y: number) => ({ x, y, halfWidth: 12, solid: true });
 /** Faster than the ship, and in these tests too near for it to cross in front. */
 const fallingAt = (x: number, y: number) => ({ x, y, vx: 0, vy: 300 });
-const steerFor = (seen: Partial<PilotView>): Direction => flyPilot(newPilot(), view(seen), step).steer;
+/** Which way a pilot at rest starts to go. */
+const steerFor = (seen: Partial<PilotView>): Direction => {
+  const { x, y } = flyPilot(newPilot(), view(seen), step).steer;
+  return { x: Math.sign(x), y: Math.sign(y) };
+};
 
 /** Flies for `seconds` with the shots falling, and returns where the ship went. */
 function fly(seen: PilotView, seconds: number) {
@@ -96,9 +100,9 @@ describe("the demo's pilot, attacking and collecting", () => {
 
 describe("the demo's pilot, always", () => {
   it("stops steering at a limit it has reached", () => {
-    const atLeft = { ...newPilot(), heading: { x: -1, y: 0 } };
+    const atLeft = { ...newPilot(), heading: { x: -1, y: 0 }, steer: { x: -1, y: 0 } };
     expect(flyPilot(atLeft, view({ ship: { x: limits.left, y: ship.y } }), step).steer.x).toBeGreaterThanOrEqual(0);
-    const atFoot = { ...newPilot(), heading: { x: 0, y: 1 } };
+    const atFoot = { ...newPilot(), heading: { x: 0, y: 1 }, steer: { x: 0, y: 1 } };
     expect(flyPilot(atFoot, view({ ship: { x: ship.x, y: limits.bottom } }), step).steer.y).toBeLessThanOrEqual(0);
   });
 
@@ -111,8 +115,19 @@ describe("the demo's pilot, always", () => {
   it.each(quiet)("keeps moving %s", (_, enemies) => {
     const path = fly(view({ enemies }), 12);
     const moved = path.slice(1).map(({ x, y }, i) => Math.hypot(x - path[i].x, y - path[i].y));
-    const rests = moved.filter((distance) => distance < 1).length;
-    expect(rests / moved.length).toBeLessThan(0.03);
+    // Turning round takes it through a stop, but it never stays there.
+    const steps = Math.round(0.15 / step);
+    for (let i = 0; i + steps <= moved.length; i++)
+      expect(Math.max(...moved.slice(i, i + steps)), `${i * step} s`).toBeGreaterThan(1);
+  });
+
+  // Edward, 2027-01-02: "I would round off the turns and direction changes just a little bit."
+  it.each(quiet)("rounds its turns %s", (_, enemies) => {
+    const path = fly(view({ enemies }), 12);
+    const moved = path.slice(1).map(({ x, y }, i) => ({ x: x - path[i].x, y: y - path[i].y }));
+    const fullSpeed = flightSpeed * step;
+    const changes = moved.slice(1).map((next, i) => Math.hypot(next.x - moved[i].x, next.y - moved[i].y));
+    expect(Math.max(...changes)).toBeLessThan(fullSpeed / 4);
   });
 
   it.each(quiet)("flies strokes and does not tremble %s", (_, enemies) => {
