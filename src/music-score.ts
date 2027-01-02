@@ -91,11 +91,14 @@ export const musicRules = {
 
 /** What the music should be doing, from what is happening in the flight. */
 export function musicMoodOf(flight: {
+  /** One of attract mode's flights, over which the title's music plays on. */
+  attract?: boolean;
   ending?: "cleared" | "lost";
   /** Seconds of the route left before the Super Warden. */
   untilBoss: number;
   district: DistrictMusic;
 }): MusicMood {
+  if (flight.attract) return "title";
   if (flight.ending) return flight.ending === "cleared" ? "clear" : "silent";
   if (flight.untilBoss <= 0) return "boss";
   return flight.untilBoss <= musicRules.warningSeconds ? "warning" : flight.district;
