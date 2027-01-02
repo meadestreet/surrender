@@ -1,6 +1,6 @@
 # M3: shell and session flow
 
-**Tier: Standard.** Written 2026-12-31 for `main` at `31cf7c0`. **Status: Edward played pieces 6 and 7 on 2026-12-31: "They're right". Edward said go for pieces 1 to 5 on 2026-12-31. Pieces 1 to 11 are built; he said go for 6 and 7 the same day. He said go for pieces 8 to 12 after playing them ("Go: pieces 8 to 12"). Pieces 13 to 15, a self-playing demo and a top 10 with initials, were added on 2027-01-01 and wait for his go. The exit check, piece 12, now comes after them. He played it for pieces 1 to 11 on 2027-01-01: "It's good".** Piece 15 followed 14 on the same day. The newest handoff is [handoff-2027-01-01-m3-3.md](handoff-2027-01-01-m3-3.md). Where a choice is the agent's own, it is marked *proposal* and listed in the table below for him to change.
+**Status: closed by Edward on 2027-01-02** ("It passes: close M3"); see the log. All sixteen pieces are built and played. Written 2026-12-31, for `main` at `31cf7c0`. The newest handoff is [handoff-2027-01-02-m3-closed.md](handoff-2027-01-02-m3-closed.md). Where a choice is the agent's own, it is marked *proposal* and listed in the table below for him to change.
 
 M3 is the milestone in section 6 of [game-review-2026-12-25.md](game-review-2026-12-25.md), widened by the roadmap's "Title screen, menus and attract mode" (Edward, 2026-12-25). M2 ([m2-plan.md](m2-plan.md)) is closed.
 
@@ -53,7 +53,7 @@ With only the Lite 2: title, play, lose or clear, tally, title, play again, with
 | Playtest links and the list | "No, title flights only" | 2027-01-01 |
 | Told to him, no objection | Links with an encounter or loadout skip the title; screens are drawn in the playfield; the title asks for a tap or key while sound is locked | 2026-12-31 |
 
-**Still his to decide:** the go for pieces 13 to 15, *P10* to *P16*, then the exit check (piece 12). The music while paused, asked with piece 10: "Play on, quieter" (2027-01-01).
+**Decided since:** the go for pieces 13 to 15, and the exit check, 2027-01-02: "It passes: close M3". *P10* to *P16* stand as built, for him to change.
 
 ## Proposals in this plan (the agent's, for Edward to change)
 
@@ -680,10 +680,8 @@ Asked for by Edward, 2027-01-02: "music playing over the title screen and menus"
 | The canvas menus are invisible to a screen reader. | Edward ruled screen-reader support out for the game on 2026-12-19. The touch deck and any remaining page panels keep WCAG 2.2 AA. |
 | `Infinity` in JSON. | `continues` is saved as 10, never as `Infinity`; piece 4's test. |
 
-## Still to ask Edward
+## Left open when M3 closed
 
-1. The go-ahead for pieces 13 to 15.
-2. P1 to P16, where he would change one.
-3. With piece 10: the music while paused.
-4. Before a release: the version number. M2 and M3 together would be 0.2.0 by the project's rule.
-5. Defects 6 and 9 of the review, which M3's row lists "if Edward agrees": the patrol Warden's exit, and the boss meter inside the HUD band. Check each against today's code first; several were fixed in M2.
+1. P1 to P16, where he would change one.
+2. A release: the version number and a tag. M2 and M3 together would be 0.2.0 by the project's rule. His to authorise.
+3. Defects 6 and 9 of the review, which M3's row lists "if Edward agrees": the patrol Warden's exit, and the boss meter inside the HUD band. Not asked during M3, and not checked against today's code.

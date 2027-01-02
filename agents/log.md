@@ -4887,3 +4887,18 @@ The ship stayed inside its limits throughout, and the pilot takes about 0.03 ms 
 **Checks:** in the pull request.
 
 **Next:** his exit check (piece 12).
+
+## 2027-01-02 · M3 is closed
+
+**Edward** (question tool), after the exit check on the iPad with only the Lite 2, build `f54071e`:
+
+| Question | Edward |
+|---|---|
+| How did the M3 exit check go? | "It passes: close M3" |
+| How do the pilot's rounder turns look in attract mode? | "Right" |
+
+**What this settles.** With only the Lite 2, the game goes from the title through a flight, its tally and the title to a second flight, and a playtest link still opens its encounter. The pilot, the order of attract mode and Anthem stand as they are. No value changes.
+
+**Not established:** the choices marked "Decided here" that he did not mention one by one. They stand until he changes one. Nothing is released or tagged.
+
+**Next,** his to choose: #274 (two-part music), #272 (the teaching demo), a 0.2.0 release, or planning M4.
