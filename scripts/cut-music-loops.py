@@ -1,6 +1,8 @@
 """Cuts the music loops in src/music from the stems of a Dead Agent song. Needs numpy and ffmpeg.
 
-    python3 scripts/cut-music-loops.py "<folder of the unpacked remix pack>"
+    python3 scripts/cut-music-loops.py "<folder of the unpacked remix pack>" [piece ...]
+
+With no piece named it cuts them all.
 
 The trial (issue #201) uses "Subsystem (2020 Remaster)", 110 bpm, from the remix pack of Fight Like A
 Robot V2. The pack is not in this repository: it is 1.1 GB, and Edward has it. The bar numbers below are the
@@ -98,6 +100,56 @@ LOOPS = {
 }
 
 
+# The title and its menus: sixteen bars that the song does not have, built up from single instruments (Edward,
+# 2027-01-02, picked it from three: "Anthem"). The guitar plays over the strings; the bass, the synth and a light kit
+# come in at the fifth bar, and the full drums at the ninth. Its harmony is the song's: bars 37 to 43, with bar 40
+# again for 44, where the band stops, and then bars 77 to 84.
+TITLE_BARS = [37, 38, 39, 40, 41, 42, 43, 40] + bars_from(77)
+# The full drums follow bars of their own, for the fills between the parts (Edward, the same day: "consider adding
+# some drum fills when we transition between parts"). The kick's build of bar 36 leads into the fifth bar as the
+# song has it. The last bar lands on the hit of bar 85, which rings out as the guitar starts again.
+TITLE_DRUMS = [85, 37, 38, 36, 41, 42, 43, 84] + bars_from(77)
+# The other fills have patterns of their own, so that no two are alike (Edward: "I might vary the fills a little bit
+# in terms of the patterns"). Each is played with single hits of the song's drums, a sixteenth to a letter, from the
+# bar given: K the kick, S the snare, s the snare softly, R two quick ones, and a dot for the beat as it was.
+TITLE_FILLS = {
+    # Threes across the beat, into the full drums.
+    8.5: "S.KS.KSS",
+    # Kick and snare trading, halfway through the full drums.
+    12.625: "KsSKSS",
+    # A whole bar: trading, then threes, then a roll that grows.
+    16: "S.KSK.SKS.KSsSRR",
+}
+# Where each hit is in the song: its bar and which sixteenth of it, from 0; and how loud it is played (dB).
+DRUM_HITS = {"K": (108, 1, 0), "S": (100, 10, 0), "s": (100, 10, -8), "R": (100, 10, -1)}
+STEPS = 16
+HIT_FADE_SECONDS = 0.01
+# How loud each instrument is (dB against its stem), when in the sixteen bars it plays (from, until), and how much
+# of it echoes. The echo is the game's own, a dotted eighth apart and from side to side; the pack's returns hold the
+# echo of instruments that are left out here.
+TITLE = [
+    {"stem": "12-Chorus & Strings Sweep Pad", "level": 6, "plays": [(1, 17)], "echo": 0},
+    {"stem": "8-Hard Picked Dist Lead Guitar", "level": -1, "plays": [(1, 17)], "echo": 0.25},
+    {"stem": "11-LuSH-101", "level": 1, "plays": [(5, 17)], "echo": 0.4},
+    {"stem": "9-Funk Saw Bass", "level": 0, "plays": [(5, 17)], "echo": 0},
+    {"stem": "2-Burned Kit 09", "level": 1, "plays": [(5, 8.5)], "echo": 0},
+    {
+        "stem": "1-Group",
+        "level": -1,
+        "plays": [(1, 2), (4.5, 5), (8.5, 17)],
+        "echo": 0,
+        "song_bars": TITLE_DRUMS,
+        "fills": True,
+    },
+]
+TITLE_LOUDNESS = -18.0
+ECHO_SECONDS = 0.75 * 60 / TEMPO
+ECHO_KEPT = 0.5
+ECHOES = 7
+# An instrument comes in and goes out over this long, so that neither clicks.
+ENTRY_SECONDS = 0.008
+
+
 def read_stem(folder, name):
     path = folder / f"subsystem {name}.wav"
     command = ["ffmpeg", "-v", "error", "-i", str(path), "-ac", "2", "-ar", str(RATE), "-f", "f32le", "-"]
@@ -143,12 +195,74 @@ def write_mp3(path, intro, loop, ending):
     subprocess.run(command, input=padded.tobytes(), check=True)
 
 
+def drum_hit(stem, letter, length):
+    """A single hit of the song's drums, or for R two in the same time, `length` samples long."""
+    bar, step, level = DRUM_HITS[letter]
+    start = round((bar - 1 + step / STEPS) * BAR_SECONDS * RATE)
+    times = 2 if letter == "R" else 1
+    hit = stem[start : start + length // times] * 10 ** (level / 20)
+    fade = round(HIT_FADE_SECONDS * RATE)
+    hit[-fade:] *= np.linspace(1, 0, fade)[:, None]
+    return np.concatenate([hit, hit, np.zeros((length - 2 * len(hit), 2))]) if times == 2 else hit
+
+
+def play_fills(stem, played):
+    """Puts the fills' hits in place of what `played`, the drums of the title, has there."""
+    for first, pattern in TITLE_FILLS.items():
+        for place, letter in enumerate(pattern):
+            if letter == ".":
+                continue
+            start, end = (round((first - 1 + at / STEPS) * BAR_SECONDS * RATE) for at in (place, place + 1))
+            played[start:end] = drum_hit(stem, letter, end - start)
+
+
+def title_layer(stem, level, plays, echo, song_bars=TITLE_BARS, fills=False):
+    """One instrument of the title through its sixteen bars. Its echo runs on from the loop's end into its start."""
+    played = cut_bars(stem, song_bars, song_bars[0], {})
+    if fills:
+        play_fills(stem, played)
+    gate = np.zeros(len(played))
+    for start, end in plays:
+        gate[round((start - 1) * BAR_SECONDS * RATE) : round((end - 1) * BAR_SECONDS * RATE)] = 10 ** (level / 20)
+    turn = round(ENTRY_SECONDS * RATE)
+    around = np.concatenate([gate[-turn:], gate, gate[:turn]])
+    played = played * np.convolve(around, np.ones(turn) / turn, "same")[turn:-turn, None]
+    apart = round(ECHO_SECONDS * RATE)
+    echoes = [np.roll(played[:, ::-1] if i % 2 else played, i * apart, axis=0) for i in range(1, ECHOES + 1)]
+    return played + echo * sum(heard * ECHO_KEPT ** (i + 1) for i, heard in enumerate(echoes))
+
+
+def cut_title(folder, out):
+    layers = []
+    for part in TITLE:
+        settings = {key: value for key, value in part.items() if key != "stem"}
+        layers.append(title_layer(read_stem(folder, part["stem"]), **settings))
+    mix = sum(layers)
+    highest = np.abs(mix).max()
+    gain = min(10 ** ((TITLE_LOUDNESS - loudness(mix)) / 20), PEAK / highest)
+    write_mp3(out / "title.mp3", np.zeros((0, 2)), mix * gain, False)
+    size = (out / "title.mp3").stat().st_size // 1024
+    print(f"title: {loudness(mix * gain):.1f} LUFS, peak {highest * gain:.2f}, {size} KB")
+
+
 def main():
     folder = Path(sys.argv[1])
+    wanted = sys.argv[2:] or ["title", *LOOPS]
+    unknown = [name for name in wanted if name != "title" and name not in LOOPS]
+    if unknown:
+        sys.exit(f"no such piece: {', '.join(unknown)}")
+    if "clear" in wanted and "boss" not in wanted:
+        sys.exit("clear is set at the boss's gain: name boss too")
     out = Path(__file__).resolve().parent.parent / "src" / "music"
     out.mkdir(exist_ok=True)
+    if "title" in wanted:
+        cut_title(folder, out)
+    if wanted == ["title"]:
+        return
     stems = {name: read_stem(folder, name) for name in INSTRUMENTS + RETURNS}
     for name, plan in LOOPS.items():
+        if name not in wanted:
+            continue
         parts = INSTRUMENTS + (RETURNS if plan["returns"] else [])
         drums = sum(stems[part] for part in parts if part in DRUMS)
         others = sum(stems[part] for part in parts if part not in DRUMS)

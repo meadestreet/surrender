@@ -4851,3 +4851,27 @@ The ship stayed inside its limits throughout, and the pilot takes about 0.03 ms 
 **Also:** a task for at least two parts in every piece of in-game music, [#274](https://github.com/meadestreet/surrender/issues/274). He picked the title music **Anthem**, with drum fills to be added between its parts.
 
 **Next:** Anthem with its fills, for him to hear.
+
+## 2027-01-02 · Title music: Anthem
+
+**Edward**, on three arrangements sent in the chat (question tool): "Anthem". Then: "For the anthem arrangement, consider adding some drum fills when we transition between parts. There should be drum fills in the stems." On the clip with four of the song's own fills: "That sounds good. I might vary the fills a little bit in terms of the patterns."
+
+**What.** The title, its menus and the high scores play a loop of their own, sixteen bars (35 s) put together from single stems of "Subsystem (2020 Remaster)". Attract mode's flights play their districts' music and effects, as any flight does. Every change lands on the bar.
+
+| Bars | What plays |
+|---|---|
+| 1 to 4 | Guitar over strings |
+| 5 to 8 | Bass, synth and a light kit come in |
+| 9 to 16 | The full drums |
+
+**The fills:** the kick's build of the song's bar 36 into bar 5; threes across the beat into bar 9; a short trade of kick and snare at the end of bar 12; and a whole bar that ends in a growing roll, landing on the hit of the song's bar 85 as the loop comes round. The last three are patterns written for the game (`TITLE_FILLS` in `scripts/cut-music-loops.py`), played with single hits of his kick and snare.
+
+**Measured** (the agent cannot listen): the file is at -18 LUFS, level with the Neon Port's loop, so a flight is not a step down from the title; the join is smoother than the song's own bar lines.
+
+**Simulated** (headless Chromium, on the real clock): the title's loop goes on through Options without starting again, gives way to the Neon Port's in the demo, with the cannon, explosions and voices heard, comes back for the top 10, gives way again for the lessons, and comes back at a press. No page or console error. **Not heard on the iPad.**
+
+**Known limits:** Safari keeps a page silent until the first tap or key, and a controller's buttons do not count. No music plays until all nine files have loaded, 2.9 MB in all.
+
+**Checks and review:** in the pull request.
+
+**Next:** his ear on the title in the game, his eye on the pilot's rounder turns, then the exit check (piece 12). Then [#274](https://github.com/meadestreet/surrender/issues/274), two parts for every piece in the flight, and [#272](https://github.com/meadestreet/surrender/issues/272), the teaching demo.

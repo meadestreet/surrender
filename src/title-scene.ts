@@ -159,8 +159,7 @@ export class TitleScene extends Phaser.Scene {
       this.weapons.step(simStepMs / 1000, titleTurn(this.seconds));
       this.seconds += simStepMs / 1000;
     }
-    // What the flight left playing fades out.
-    combatAudio.music("silent");
+    combatAudio.music("title");
     combatAudio.quietMusic(false);
     this.padId = pad?.id;
     this.stepAttract(pad, delta / 1000);

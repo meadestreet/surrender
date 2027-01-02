@@ -169,6 +169,34 @@ describe("the music player", () => {
     expect(source.loopEnd - source.loopStart).toBeCloseTo(8 * barSeconds);
   });
 
+  it("loops the title's sixteen bars", async () => {
+    const { player, loop } = studio();
+    await player.preload();
+    player.play("title");
+    const source = loop("title");
+    expect(source.offset).toBeCloseTo(loopPadSeconds);
+    expect(source.loopStart).toBeCloseTo(loopPadSeconds);
+    expect(source.loopEnd - source.loopStart).toBeCloseTo(16 * barSeconds);
+  });
+
+  it("goes from the title to the first district and back on a bar, with no gap", async () => {
+    const { player, clock, loop } = studio();
+    await player.preload();
+    player.play("title");
+    clock.now = firstBar + 3.5 * barSeconds;
+    player.play("port");
+    const begun = firstBar + 4 * barSeconds;
+    expect(loop("title").heardAt(begun - 0.01)).toBe(1);
+    expect(loop("port").startedAt).toBeCloseTo(begun);
+    expect(loop("title").heardAt(after(begun))).toBe(0);
+    clock.now = firstBar + 9.2 * barSeconds;
+    player.play("title");
+    const back = firstBar + 10 * barSeconds;
+    expect(loop("port").heardAt(back - 0.01)).toBe(1);
+    expect(loop("title").startedAt).toBeCloseTo(back);
+    expect(loop("port").heardAt(after(back))).toBe(0);
+  });
+
   it("opens the Neon Port with eight bars played once, then loops the eight after them", async () => {
     const { player, loop } = studio();
     await player.preload();

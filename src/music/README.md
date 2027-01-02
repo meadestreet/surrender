@@ -8,6 +8,7 @@ Each district's loop is eight bars of the song with every instrument that plays 
 
 | File | Plays in | Bars of the song | What is in those bars |
 |---|---|---|---|
+| `title.mp3` | The title and its menus | 37 to 43, 40, then 77 to 84: sixteen bars | An arrangement made for the game: guitar over strings; at the fifth bar the bass, the synth and a light kit; at the ninth the full drums. Between the parts, drum fills: the song's own bar 36 into the fifth bar, then three patterns played with single hits of the song's kick and snare, into the ninth bar, at the end of the twelfth, and through the last, which lands on the hit of bar 85. The echo on the guitar and synth is made by the script |
 | `port.mp3` | Neon Port | 5 to 12 once, then 9, 10, 11, 10 twice over, with the drums of 13 to 20 | The opening, whose drums play a bar and rest a bar; then its riff with bass, guitar and drums that do not stop |
 | `yard.mp3` | Switchyard | 13 to 20 | The bass line in full, with the drums |
 | `valley.mp3` | Lower Valley | 37 to 44 | The strings come in |
@@ -17,4 +18,4 @@ Each district's loop is eight bars of the song with every instrument that plays 
 | `boss.mp3` | The Super Warden | 101 to 108 | Everything at once |
 | `clear.mp3` | Once, when the run is cleared | 12, then 109 to 111 | The band stops, the guitar's pickup alone, and the song's last hit ringing out |
 
-The pack's two spoken samples and its game-audio sample (tracks 13 to 15) are in none of these loops. The two effect returns are left out of `port.mp3` and `valley.mp3`, which start just after one of those samples.
+The pack's two spoken samples and its game-audio sample (tracks 13 to 15) are in none of these loops. The two effect returns are left out of `title.mp3`, and of `port.mp3` and `valley.mp3`, which start just after one of those samples.

@@ -14,35 +14,48 @@ const loopBars = 8;
  */
 export const loopPadSeconds = 0.1;
 /**
- * The bars in a section's file, where it is not only a loop of eight: `intro` is played once before the loop, and
+ * The bars in a section's file, where it is not only a loop of eight: `loop` is a loop of another length, as the
+ * title's is, which is heard for longer at a time; `intro` is played once before the loop, and
  * `ending` once with no loop after it. The Neon Port opens with the song's own opening, whose drums play a bar and
  * rest a bar, and then its loop has drums that do not stop (Edward, 2026-12-31). Keep in step with
  * scripts/cut-music-loops.py.
  */
-const sectionBars: Partial<Record<MusicSection, { intro?: number; ending?: number }>> = {
+const sectionBars: Partial<Record<MusicSection, { loop?: number; intro?: number; ending?: number }>> = {
+  title: { loop: 16 },
   port: { intro: 8 },
   clear: { ending: 4 },
 };
 
 /** Where in a section's file (seconds) it starts, and which part of the file then repeats, if any does. */
 export function sectionTimes(section: MusicSection) {
-  const { intro = 0, ending } = sectionBars[section] ?? {};
+  const { loop = loopBars, intro = 0, ending } = sectionBars[section] ?? {};
   const start = loopPadSeconds;
   if (ending) return { start, seconds: ending * barSeconds };
   const loopStart = start + intro * barSeconds;
-  return { start, loop: { start: loopStart, end: loopStart + loopBars * barSeconds } };
+  return { start, loop: { start: loopStart, end: loopStart + loop * barSeconds } };
 }
 
 /**
- * One section for each district of the route, named as the district is (src/meridian.ts), one for the bars before
+ * One section for the title and its menus (Edward, 2027-01-02), one for each district of the route, named as the district is (src/meridian.ts), one for the bars before
  * the Super Warden, one for the Super Warden, and one for the end of a cleared run.
  */
-export const musicSections = ["port", "yard", "valley", "reactor", "crown", "warning", "boss", "clear"] as const;
+export const musicSections = [
+  "title",
+  "port",
+  "yard",
+  "valley",
+  "reactor",
+  "crown",
+  "warning",
+  "boss",
+  "clear",
+] as const;
 export type MusicSection = (typeof musicSections)[number];
-export type DistrictMusic = Exclude<MusicSection, "warning" | "boss" | "clear">;
+export type DistrictMusic = Exclude<MusicSection, "title" | "warning" | "boss" | "clear">;
 
 // Each URL is written out so Vite bundles the loop and applies the site base path.
 export const musicUrls: Record<MusicSection, string> = {
+  title: new URL("./music/title.mp3", import.meta.url).href,
   port: new URL("./music/port.mp3", import.meta.url).href,
   yard: new URL("./music/yard.mp3", import.meta.url).href,
   valley: new URL("./music/valley.mp3", import.meta.url).href,
