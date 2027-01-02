@@ -137,9 +137,9 @@ These come from Edward's playtests and do not wait on the phases above. Each is 
 
 ## Title screen, menus and attract mode
 
-Edward (2026-12-25): build out a title screen, with a way to choose settings and test modes, and a demo mode like an arcade cabinet's. The arcade term is **attract mode**: the title, a self-playing demo and the high score take turns until someone presses Start. Not started, and not yet designed.
+Edward (2026-12-25): build out a title screen, with a way to choose settings and test modes, and a demo mode like an arcade cabinet's. The arcade term is **attract mode**: the title, a self-playing demo and the high score take turns until someone presses Start.
 
-**Planned in [m3-plan.md](m3-plan.md)** (2026-12-31), with Edward's first answers.
+**Done:** M3 was closed by Edward on 2027-01-02 ("It passes: close M3"). What was built is in [m3-plan.md](m3-plan.md); the rest of this section is as it stood before. Two tasks came out of it: at least two parts for every piece of in-game music ([#274](https://github.com/meadestreet/surrender/issues/274)), and a teaching demo that flies more like a person ([#272](https://github.com/meadestreet/surrender/issues/272)).
 
 *Proposed place:* milestone M3 (shell and session flow) in section 6 of [game-review-2026-12-25.md](game-review-2026-12-25.md). M3 already holds the title. This adds the settings and test menus, and brings attract mode forward from M6, where the review had it as optional. It needs M1's run state (piece 4), action map (piece 6b) and save module (piece 7), and M2's way to lose a run.
 
