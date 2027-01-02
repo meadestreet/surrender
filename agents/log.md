@@ -4875,3 +4875,15 @@ The ship stayed inside its limits throughout, and the pilot takes about 0.03 ms 
 **Checks and review:** in the pull request.
 
 **Next:** his ear on the title in the game, his eye on the pilot's rounder turns, then the exit check (piece 12). Then [#274](https://github.com/meadestreet/surrender/issues/274), two parts for every piece in the flight, and [#272](https://github.com/meadestreet/surrender/issues/272), the teaching demo.
+
+## 2027-01-02 · Anthem plays on through attract mode, and the exit check is next
+
+**Edward** (question tool), on the title music and the rounder turns on the iPad: "Music is right, keep playing anthem over attract mode". Asked what comes next: "Your M3 exit check".
+
+**What.** Anthem no longer gives way to the districts' music in attract mode's two flights; their effects are heard over it. A flight that is played, Watch demo and playtest links keep their districts' music. This changes part of the entry before.
+
+**Not established:** he did not say how the pilot's rounder turns look.
+
+**Checks:** in the pull request.
+
+**Next:** his exit check (piece 12).

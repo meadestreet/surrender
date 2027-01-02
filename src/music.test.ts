@@ -110,6 +110,13 @@ describe("what the music does for a moment of the flight", () => {
     }
   });
 
+  // Edward, 2027-01-02: "keep playing anthem over attract mode".
+  it("plays the title's music through attract mode's flights, however they end", () => {
+    for (const district of ["port", "yard", "reactor", "crown"] as const)
+      expect(musicMoodOf({ attract: true, untilBoss: far, district })).toBe("title");
+    expect(musicMoodOf({ attract: true, ending: "lost", untilBoss: far, district: "port" })).toBe("title");
+  });
+
   it("warns of the Super Warden for the last eight bars before it, then plays its section", () => {
     expect(musicMoodOf({ untilBoss: 8 * barSeconds + 0.1, district: "crown" })).toBe("crown");
     expect(musicMoodOf({ untilBoss: 8 * barSeconds - 0.1, district: "crown" })).toBe("warning");
