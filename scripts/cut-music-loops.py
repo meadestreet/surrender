@@ -57,32 +57,11 @@ def bars_from(first, count=BARS):
     return list(range(first, first + count))
 
 
-# One loop for each district of the route, the warning before the Super Warden, the Super Warden, and the end of a
-# cleared run, in the order they are flown: its bars of
-# the song, its loudness (LUFS), which climbs along the route (Edward, 2026-12-30: "A mix per district"), and
-# whether the effect returns are in it. "drums" takes the drums from other bars than the rest. "intro" is played
-# once before the loop, at the loop's gain. "ending" is played once and not looped, at the gain of the piece before
-# it. The lengths are in src/music-score.ts too.
+# The two pieces that are heard once in a flight, the warning before the Super Warden and the end of a cleared run:
+# the bars of the song, the loudness (LUFS) and whether the effect returns are in it. "drums" takes the drums from
+# other bars than the rest. "ending" is played once and not looped, at the gain of the Super Warden's music. The
+# lengths are in src/music-score.ts too.
 LOOPS = {
-    # The song's opening, whose drums play a bar and rest a bar, then its riff with drums that do not stop
-    # (Edward, 2026-12-31: "it kicks into a version without start-stop drums"; first after four bars, then "Make
-    # it 8 bars"). The song has no such bars: its bass and guitar play the riff only in bars 9 to 11 and stop in 12.
-    # The riff is two bars long, so bar 10 stands in for 12, over the steady drums of bars 13 to 20.
-    "port": {
-        "intro": bars_from(5),
-        "bars": [9, 10, 11, 10] * 2,
-        "drums": bars_from(13),
-        "loudness": -18.0,
-        "returns": False,
-    },
-    # The first full statement of the bass line, with the drums.
-    "yard": {"bars": bars_from(13), "loudness": -17.5, "returns": True},
-    # The strings come in.
-    "valley": {"bars": bars_from(37), "loudness": -17.0, "returns": False},
-    # No bass: both synth leads, strings, guitar and the busiest drums.
-    "reactor": {"bars": bars_from(45), "loudness": -16.5, "returns": True},
-    # The second full pass, with everything but the strings.
-    "crown": {"bars": bars_from(69), "loudness": -16.0, "returns": True},
     # The Super Warden is coming. An arrangement the song does not have (Edward, 2026-12-31: "whatever gives the most
     # tension", and free to rearrange): the band drops out, a kick starts under what is left, the band builds, and
     # in the last bar everything stops but the guitar's pickup, which leads into the Super Warden's music.
@@ -93,8 +72,6 @@ LOOPS = {
         "loudness": -17.0,
         "returns": True,
     },
-    # Everything in the song at once.
-    "boss": {"bars": bars_from(101), "loudness": -15.0, "returns": True},
     # The band stops, the guitar plays its pickup alone (Edward's choice), and the song's last hit rings out.
     "clear": {"bars": [12, 109, 110, 111], "lift": PICKUP_LIFT, "ending": True, "returns": True},
 }
@@ -142,7 +119,130 @@ TITLE = [
         "fills": True,
     },
 ]
-TITLE_LOUDNESS = -18.0
+
+
+def band(song_bars, plays, returns=True, without=(), level=0):
+    """Every instrument of the song, and its effect returns, from the same bars of it; less those in `without`."""
+    stems = INSTRUMENTS + (RETURNS if returns else [])
+    return [
+        {"stem": stem, "level": level, "plays": plays, "echo": 0, "song_bars": song_bars}
+        for stem in stems
+        if stem not in without
+    ]
+
+
+def drums(song_bars, plays):
+    return {"stem": "1-Group", "level": 0, "plays": plays, "echo": 0, "song_bars": song_bars, "fills": True}
+
+
+PORT_RIFF = [9, 10, 11, 10]
+CROWN_RIFF = [65, 66, 67, 66, 65, 66, 67, 68]
+# The title, each district of the route and the Super Warden, in the order they are heard. Every loop has two parts
+# of eight bars or so, with a fill or a build from each into the other (Edward, 2027-01-02: "at least 2 parts to each
+# music piece that plays during the game, built in a similar fashion to what you've done here"). The first part of a
+# district is the one he knew it by. "loudness" (LUFS) is that of the bars in "level_bars", or of the whole loop; it
+# climbs along the route (Edward, 2026-12-30: "A mix per district"). "intro" is played once before the loop, at its
+# gain. The lengths are in src/music-score.ts too.
+PIECES = {
+    "title": {"layers": TITLE, "fills": TITLE_FILLS, "loudness": -18.0},
+    # The song's opening, whose drums play a bar and rest a bar, then its riff with drums that do not stop
+    # (Edward, 2026-12-31: "it kicks into a version without start-stop drums"; first after four bars, then "Make
+    # it 8 bars"). The song has no such bars: its bass and guitar play the riff only in bars 9 to 11 and stop in 12.
+    # The riff is two bars long, so bar 10 stands in for 12, over the steady drums of bars 13 to 20.
+    # Second part: the guitar leaves the bass, the synth and a light kit alone for four bars, and comes back.
+    "port": {
+        "intro": bars_from(5),
+        "layers": [
+            drums(bars_from(13) + bars_from(13, 7) + [28], [(1, 9), (12.5, 17)]),
+            {"stem": "2-Burned Kit 09", "level": 3, "plays": [(9, 12.5)], "echo": 0, "song_bars": bars_from(21, 4) * 4},
+            {"stem": "6-Group", "level": 0, "plays": [(1, 9), (13, 17)], "echo": 0, "song_bars": PORT_RIFF * 4},
+            {"stem": "11-LuSH-101", "level": 4, "plays": [(9, 13)], "echo": 0.4, "song_bars": PORT_RIFF * 4},
+            *band(PORT_RIFF * 4, [(1, 9), (13, 17)], False, ["1-Group", "6-Group", "9-Funk Saw Bass"]),
+            {"stem": "9-Funk Saw Bass", "level": 0, "plays": [(1, 17)], "echo": 0, "song_bars": PORT_RIFF * 4},
+        ],
+        "fills": {8.5: "K.SKS.SS", 12.5: "S.sSKSRS"},
+        "loudness": -18.0,
+        "level_bars": 8,
+    },
+    # The first full statement of the bass line, with the drums. Second part: the song's own next one, where the bass
+    # stops and the guitar takes a riff of its own. Bar 28 is the song's fill between the two, and bar 36 its build.
+    # The returns stop where the second spoken sample starts.
+    "yard": {
+        "layers": [
+            *band(bars_from(13, 7) + bars_from(28, 9), [(1, 17)], False),
+            *[
+                {"stem": stem, "level": 0, "plays": [(1, 16.75)], "echo": 0, "song_bars": bars_from(13, 7) + bars_from(28, 9)}
+                for stem in RETURNS
+            ],
+        ],
+        "loudness": -17.5,
+        "level_bars": 8,
+    },
+    # The strings come in, and the drums stop for a bar at the end of the part (Edward: "Keep the stop"). Second part:
+    # bass, synth and strings over a light kit, and then the guitar and the full drums again.
+    "valley": {
+        "layers": [
+            drums(bars_from(37) + bars_from(37, 4) + bars_from(37, 3) + [76], [(1, 9), (12.5, 17)]),
+            *band(bars_from(37) + bars_from(37, 4) + bars_from(93, 4), [(1, 9), (13, 17)], False, ["1-Group", "9-Funk Saw Bass"]),
+            {"stem": "9-Funk Saw Bass", "level": 0, "plays": [(1, 17)], "echo": 0, "song_bars": bars_from(37) + bars_from(37, 4) + bars_from(93, 4)},
+            {"stem": "2-Burned Kit 09", "level": 3, "plays": [(9, 12.5)], "echo": 0, "song_bars": bars_from(37) + bars_from(37, 4) * 2},
+            {"stem": "11-LuSH-101", "level": 3, "plays": [(9, 13)], "echo": 0.4, "song_bars": bars_from(37) + bars_from(37, 4) * 2},
+            {"stem": "12-Chorus & Strings Sweep Pad", "level": 7, "plays": [(9, 13)], "echo": 0, "song_bars": bars_from(37) + bars_from(37, 4) * 2},
+        ],
+        "fills": {12.5: "KKSKSsSS"},
+        "loudness": -17.0,
+        "level_bars": 8,
+    },
+    # No bass: both synth leads, strings, guitar and the busiest drums. Second part: the song's own next one, the low
+    # synth over the strings and the heaviest kit, with no guitar. Its last bar has no drums in the song, so a fill
+    # brings the first part back. The returns stop where the third spoken sample starts.
+    "reactor": {
+        "layers": [
+            drums(bars_from(45, 16), [(1, 17)]),
+            *band(bars_from(45, 16), [(1, 17)], False, ["1-Group"]),
+            *[
+                {"stem": stem, "level": 0, "plays": [(1, 16.25)], "echo": 0, "song_bars": bars_from(45, 16)}
+                for stem in RETURNS
+            ],
+        ],
+        "fills": {16.5: "K.KSsSRR"},
+        "loudness": -16.5,
+        "level_bars": 8,
+    },
+    # The second full pass, with everything but the strings. Second part: the Neon Port's riff again, now with the lead
+    # synth over it and the song's loudest steady drums; the lead is left alone with the fill at the end.
+    "crown": {
+        "layers": [
+            drums(bars_from(69) + bars_from(77), [(1, 17)]),
+            *band(bars_from(69) + CROWN_RIFF, [(1, 17)], False, ["1-Group", "9-Funk Saw Bass"]),
+            {"stem": "9-Funk Saw Bass", "level": 0, "plays": [(1, 17)], "echo": 0, "song_bars": bars_from(69) + PORT_RIFF + [9, 10, 11, 12]},
+            {"stem": RETURNS[0], "level": 0, "plays": [(1, 17)], "echo": 0, "song_bars": bars_from(69) + bars_from(77)},
+            {"stem": RETURNS[1], "level": 0, "plays": [(1, 17)], "echo": 0, "song_bars": bars_from(69) + CROWN_RIFF},
+        ],
+        "fills": {16.25: "KS.KS.KSsSRR"},
+        "loudness": -16.0,
+        "level_bars": 8,
+    },
+    # Everything in the song at once. Second part, A: the start-stop drums of the opening return, louder, and the riff
+    # comes in over them with the lead. The echo return is left out of it, since it starts just after a spoken sample.
+    "boss": {
+        "layers": [
+            drums(bars_from(101) + bars_from(61), [(1, 17)]),
+            *band(bars_from(101) + bars_from(61), [(1, 17)], False, ["1-Group"]),
+            {"stem": RETURNS[0], "level": 0, "plays": [(1, 17)], "echo": 0, "song_bars": bars_from(101) + bars_from(61)},
+            {"stem": RETURNS[1], "level": 0, "plays": [(1, 9), (10, 17)], "echo": 0, "song_bars": bars_from(101) + bars_from(61)},
+        ],
+        "fills": {16.5: "KSKSsSRR"},
+        "loudness": -15.0,
+        "level_bars": 8,
+    },
+    # Second part, B: the band thins to claps, bass and guitar and builds back up, as the song does before bar 101.
+    "boss-b": {
+        "layers": band(bars_from(101) + bars_from(93), [(1, 17)]),
+        "loudness": -15.0,
+        "level_bars": 8,
+    },
+}
 ECHO_SECONDS = 0.75 * 60 / TEMPO
 ECHO_KEPT = 0.5
 ECHOES = 7
@@ -206,9 +306,9 @@ def drum_hit(stem, letter, length):
     return np.concatenate([hit, hit, np.zeros((length - 2 * len(hit), 2))]) if times == 2 else hit
 
 
-def play_fills(stem, played):
-    """Puts the fills' hits in place of what `played`, the drums of the title, has there."""
-    for first, pattern in TITLE_FILLS.items():
+def play_fills(stem, played, fills):
+    """Puts the hits of `fills` in place of what `played`, the drums of a piece, has there."""
+    for first, pattern in fills.items():
         for place, letter in enumerate(pattern):
             if letter == ".":
                 continue
@@ -216,11 +316,11 @@ def play_fills(stem, played):
             played[start:end] = drum_hit(stem, letter, end - start)
 
 
-def title_layer(stem, level, plays, echo, song_bars=TITLE_BARS, fills=False):
-    """One instrument of the title through its sixteen bars. Its echo runs on from the loop's end into its start."""
+def layer(stem, level, plays, echo, song_bars=TITLE_BARS, fills=None):
+    """One instrument of a piece through its bars. Its echo runs on from the loop's end into its start."""
     played = cut_bars(stem, song_bars, song_bars[0], {})
     if fills:
-        play_fills(stem, played)
+        play_fills(stem, played, fills)
     gate = np.zeros(len(played))
     for start, end in plays:
         gate[round((start - 1) * BAR_SECONDS * RATE) : round((end - 1) * BAR_SECONDS * RATE)] = 10 ** (level / 20)
@@ -232,57 +332,60 @@ def title_layer(stem, level, plays, echo, song_bars=TITLE_BARS, fills=False):
     return played + echo * sum(heard * ECHO_KEPT ** (i + 1) for i, heard in enumerate(echoes))
 
 
-def cut_title(folder, out):
-    layers = []
-    for part in TITLE:
+def cut_piece(name, plan, folder, out):
+    """Writes the loop of `plan`, after its intro if it has one, and returns the gain it was given."""
+    loop = 0
+    for part in plan["layers"]:
         settings = {key: value for key, value in part.items() if key != "stem"}
-        layers.append(title_layer(read_stem(folder, part["stem"]), **settings))
-    mix = sum(layers)
-    highest = np.abs(mix).max()
-    gain = min(10 ** ((TITLE_LOUDNESS - loudness(mix)) / 20), PEAK / highest)
-    write_mp3(out / "title.mp3", np.zeros((0, 2)), mix * gain, False)
-    size = (out / "title.mp3").stat().st_size // 1024
-    print(f"title: {loudness(mix * gain):.1f} LUFS, peak {highest * gain:.2f}, {size} KB")
+        if "fills" in part:
+            settings["fills"] = plan.get("fills")
+        loop = loop + layer(read_stem(folder, part["stem"]), **settings)
+    intro = np.zeros((0, 2))
+    if "intro" in plan:
+        # Each instrument leads into the bar it starts the loop with.
+        first_bars = {part["stem"]: part["song_bars"][0] for part in reversed(plan["layers"])}
+        intro = sum(cut_bars(read_stem(folder, stem), plan["intro"], first_bars[stem], {}) for stem in INSTRUMENTS)
+    measured = loop[: round(plan["level_bars"] * BAR_SECONDS * RATE)] if "level_bars" in plan else loop
+    highest = max(np.abs(loop).max(), np.abs(intro).max(initial=0))
+    gain = min(10 ** ((plan["loudness"] - loudness(measured)) / 20), PEAK / highest)
+    write_mp3(out / f"{name}.mp3", intro * gain, loop * gain, False)
+    size = (out / f"{name}.mp3").stat().st_size // 1024
+    print(f"{name}: {loudness(measured * gain):.1f} LUFS, peak {highest * gain:.2f}, {size} KB")
+    if "level_bars" in plan:
+        print(f"  second part: {loudness(loop[len(measured):] * gain):.1f} LUFS")
+    return gain
 
 
 def main():
     folder = Path(sys.argv[1])
-    wanted = sys.argv[2:] or ["title", *LOOPS]
-    unknown = [name for name in wanted if name != "title" and name not in LOOPS]
+    wanted = sys.argv[2:] or [*PIECES, *LOOPS]
+    unknown = [name for name in wanted if name not in PIECES and name not in LOOPS]
     if unknown:
         sys.exit(f"no such piece: {', '.join(unknown)}")
     if "clear" in wanted and "boss" not in wanted:
         sys.exit("clear is set at the boss's gain: name boss too")
     out = Path(__file__).resolve().parent.parent / "src" / "music"
     out.mkdir(exist_ok=True)
-    if "title" in wanted:
-        cut_title(folder, out)
-    if wanted == ["title"]:
+    gains = {name: cut_piece(name, PIECES[name], folder, out) for name in PIECES if name in wanted}
+    if not any(name in LOOPS for name in wanted):
         return
     stems = {name: read_stem(folder, name) for name in INSTRUMENTS + RETURNS}
     for name, plan in LOOPS.items():
         if name not in wanted:
             continue
         parts = INSTRUMENTS + (RETURNS if plan["returns"] else [])
-        drums = sum(stems[part] for part in parts if part in DRUMS)
+        kit = sum(stems[part] for part in parts if part in DRUMS)
         others = sum(stems[part] for part in parts if part not in DRUMS)
         bars, drum_bars = plan["bars"], plan.get("drums", plan["bars"])
         ending = plan.get("ending", False)
         after, drums_after = (bars[-1] + 1,) * 2 if ending else (bars[0], drum_bars[0])
         lift = plan.get("lift", {})
-        loop = cut_bars(others, bars, after, lift) + cut_bars(drums, drum_bars, drums_after, lift)
-        intro_bars = plan.get("intro", [])
-        intro = np.zeros((0, 2))
-        if intro_bars:
-            intro = cut_bars(others, intro_bars, bars[0], {}) + cut_bars(drums, intro_bars, drum_bars[0], {})
-        highest = max(np.abs(loop).max(), np.abs(intro).max(initial=0))
-        if not ending:
-            gain = min(10 ** ((plan["loudness"] - loudness(loop)) / 20), PEAK / highest)
-        write_mp3(out / f"{name}.mp3", intro * gain, loop * gain, ending)
+        loop = cut_bars(others, bars, after, lift) + cut_bars(kit, drum_bars, drums_after, lift)
+        highest = np.abs(loop).max()
+        gain = gains["boss"] if ending else min(10 ** ((plan["loudness"] - loudness(loop)) / 20), PEAK / highest)
+        write_mp3(out / f"{name}.mp3", np.zeros((0, 2)), loop * gain, ending)
         size = (out / f"{name}.mp3").stat().st_size // 1024
         print(f"{name}: {loudness(loop * gain):.1f} LUFS, peak {highest * gain:.2f}, {size} KB")
-        if intro_bars:
-            print(f"  intro: {loudness(intro * gain):.1f} LUFS")
 
 
 if __name__ == "__main__":
