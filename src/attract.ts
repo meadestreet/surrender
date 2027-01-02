@@ -7,8 +7,11 @@ import type { DistrictId } from "./meridian";
 import { padDirection } from "./steering";
 import type { Loadout } from "./tuning";
 
-/** How long each part has the screen. `titleAgain` is the title between the demo and the lessons. */
-const phaseSeconds = { title: 20, demo: 45, score: 8, titleAgain: 20, lessons: 30 };
+/**
+ * How long each part has the screen. `titleAgain` is the title between the demo and the lessons. The two flights
+ * were 45 and 30 s until Edward asked for 25% more (2027-01-02).
+ */
+const phaseSeconds = { title: 20, demo: 56.25, score: 8, titleAgain: 20, lessons: 37.5 };
 export type AttractPhase = keyof typeof phaseSeconds;
 /** The parts that are flights: the pilot's own, and the one that teaches. */
 export type AttractFlight = "demo" | "lessons";
@@ -34,7 +37,10 @@ export function stepAttract(state: AttractState, seconds: number, anyInput: bool
   return over ? attractStart(following[state.phase]) : { phase: state.phase, seconds: shown };
 }
 
-/** The districts the pilot's demo opens in, in turn. The valley's walls are left out: the pilot does not see them. */
+/**
+ * The districts of the first stage that the pilot's demo opens in, in turn: a different one each time, and at least
+ * three (Edward, 2027-01-02). The valley's walls are left out: the pilot does not see them.
+ */
 export const demoStops: readonly DistrictId[] = ["port", "yard", "reactor", "crown"];
 /** Where the demo opens the time after `showing` others. */
 export const demoStop = (showing: number): DistrictId => demoStops[showing % demoStops.length];

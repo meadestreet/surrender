@@ -4832,3 +4832,22 @@ The ship stayed inside its limits throughout, and the pilot takes about 0.03 ms 
 **Checks and review:** in the pull request.
 
 **Next:** his pick of the title music.
+
+## 2027-01-02 · Rounder turns, and the two flights 25% longer
+
+**Edward**, on the pilot after it was set moving (question tool): "Better, still not right". Then, in chat: "I would round off the turns and direction changes just a little bit", and "extend the play and teaching sections of the attract mode by 25%. Also make sure that we show a different section of the first level each time the play mode is shown. At least 3 sections total that we step through during attract mode."
+
+**What.**
+- The pilot eases from one heading into the next, a quarter of a second to turn right round, and eases off before the edges. Before, it turned in a single step.
+- The demo flies 56.25 s (was 45) and the lessons 37.5 s (was 30).
+- **Sections:** unchanged, since it already did this: each showing opens in the next of four districts of Glass Meridian, Neon Port, the Switchyard, Arc Reactor and Crown Gate, and then the first again. "The first level" is read as the whole of stage 1. Opening the page anew starts from Neon Port again, because the demo saves nothing.
+
+**Found on the way.** Turning takes room, so the pilot could miss the end of a stroke and drift to the edge until its second was up. A stroke now also ends once the ship has gone past its end.
+
+**Measured** (headless Chromium, stepped by hand, 56.25 s at each stop): 93, 105, 123 and 92 destroyed; no ship lost but one at Crown Gate, to a Reaper's blade; about one turn from side to side a second; never at rest for more than 0.03 s. **Not played on the iPad.**
+
+**Decided here (the agent's, for Edward to change):** the quarter of a second, `pilotRules.turnSeconds`. More is rounder and slower to dodge.
+
+**Also:** a task for at least two parts in every piece of in-game music, [#274](https://github.com/meadestreet/surrender/issues/274). He picked the title music **Anthem**, with drum fills to be added between its parts.
+
+**Next:** Anthem with its fills, for him to hear.
