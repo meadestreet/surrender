@@ -175,6 +175,7 @@ describe("the music player", () => {
     player.play("title");
     const source = loop("title");
     expect(source.offset).toBeCloseTo(loopPadSeconds);
+    expect(source.loopStart).toBeCloseTo(loopPadSeconds);
     expect(source.loopEnd - source.loopStart).toBeCloseTo(16 * barSeconds);
   });
 
@@ -185,11 +186,15 @@ describe("the music player", () => {
     clock.now = firstBar + 3.5 * barSeconds;
     player.play("port");
     const begun = firstBar + 4 * barSeconds;
+    expect(loop("title").heardAt(begun - 0.01)).toBe(1);
     expect(loop("port").startedAt).toBeCloseTo(begun);
     expect(loop("title").heardAt(after(begun))).toBe(0);
     clock.now = firstBar + 9.2 * barSeconds;
     player.play("title");
-    expect(loop("title").startedAt).toBeCloseTo(firstBar + 10 * barSeconds);
+    const back = firstBar + 10 * barSeconds;
+    expect(loop("port").heardAt(back - 0.01)).toBe(1);
+    expect(loop("title").startedAt).toBeCloseTo(back);
+    expect(loop("port").heardAt(after(back))).toBe(0);
   });
 
   it("opens the Neon Port with eight bars played once, then loops the eight after them", async () => {

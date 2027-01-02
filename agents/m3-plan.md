@@ -653,6 +653,10 @@ export function entryPicture(entry: InitialsEntry, score: number, rank: number, 
 - While the initials are up, the flight's own keys are off: H would otherwise hide the touch controls as it is typed.
 - The initials given last are also kept in memory, for a browser that saves nothing.
 
+### Piece 16. Title music
+
+Asked for by Edward, 2027-01-02: "music playing over the title screen and menus", and sound in attract mode. Built the same day; the arrangement, his choices and the checks are in the log. `src/music-score.ts` has a `title` section of sixteen bars, `src/title-scene.ts` asks for it, and `scripts/cut-music-loops.py` makes the file.
+
 ### Piece 12. Exit check and records
 
 **Comes last**, after pieces 13 to 15.

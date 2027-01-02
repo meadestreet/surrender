@@ -248,6 +248,9 @@ def cut_title(folder, out):
 def main():
     folder = Path(sys.argv[1])
     wanted = sys.argv[2:] or ["title", *LOOPS]
+    unknown = [name for name in wanted if name != "title" and name not in LOOPS]
+    if unknown:
+        sys.exit(f"no such piece: {', '.join(unknown)}")
     if "clear" in wanted and "boss" not in wanted:
         sys.exit("clear is set at the boss's gain: name boss too")
     out = Path(__file__).resolve().parent.parent / "src" / "music"
